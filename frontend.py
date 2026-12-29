@@ -2,7 +2,7 @@ import logging
 import uuid
 
 import streamlit as st
-from backend import chatbot
+from backend import chatbot, retrieve_all_threads
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
 
@@ -17,8 +17,7 @@ SUGGESTIONS = [
 ]
 
 # Small tweaks the theme in .streamlit/config.toml can't do
-st.html(
-    """
+st.html("""
     <style>
     .block-container { padding-top: 5rem; }
     .st-key-chat_list { gap: 0.25rem; }
@@ -29,14 +28,14 @@ st.html(
     }
     .st-key-welcome { padding-top: 14vh; }
     </style>
-    """
-)
+    """)
 
 # **************************************** utility functions *************************
 
+
 def generate_thread_id():
-    thread_id = uuid.uuid4()
-    return thread_id
+    # A string, because that's how the database returns thread ids
+    return str(uuid.uuid4())
 
 
 def reset_chat():
@@ -68,7 +67,11 @@ def get_thread_title(thread_id, max_length=22):
     for msg in load_conversation(thread_id):
         if isinstance(msg, HumanMessage):
             title = " ".join(str(msg.content).split())
-            return title if len(title) <= max_length else title[:max_length].rstrip() + "..."
+            return (
+                title
+                if len(title) <= max_length
+                else title[:max_length].rstrip() + "..."
+            )
     return None  # empty chat
 
 
@@ -97,7 +100,7 @@ if "thread_id" not in st.session_state:
     st.session_state["thread_id"] = generate_thread_id()
 
 if "chat_threads" not in st.session_state:
-    st.session_state["chat_threads"] = []
+    st.session_state["chat_threads"] = retrieve_all_threads()
 
 add_thread(st.session_state["thread_id"])
 
@@ -118,7 +121,9 @@ with st.sidebar:
     st.caption("My conversations")
 
     # Skip empty chats: they have no title yet
-    chats = [(t, get_thread_title(t)) for t in reversed(st.session_state["chat_threads"])]
+    chats = [
+        (t, get_thread_title(t)) for t in reversed(st.session_state["chat_threads"])
+    ]
     chats = [(thread_id, title) for thread_id, title in chats if title]
 
     if not chats:
@@ -161,7 +166,9 @@ if user_input:
     with st.chat_message("user", avatar=AVATARS["user"]):
         st.markdown(user_input)
 
-    CONFIG: RunnableConfig = {"configurable": {"thread_id": st.session_state["thread_id"]}}
+    CONFIG: RunnableConfig = {
+        "configurable": {"thread_id": st.session_state["thread_id"]}
+    }
 
     # stream the assistant's reply
     with st.chat_message("assistant", avatar=AVATARS["assistant"]):
