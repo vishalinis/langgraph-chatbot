@@ -11,28 +11,42 @@ pip install -r requirements.txt   # needs Python 3.11+
 streamlit run frontend.py         # serves http://localhost:8501
 ```
 
-`OPENAI_API_KEY` must be set in `.env`. `backend.py` builds the `ChatOpenAI` client at import time, so importing it without a key fails.
+Restart the server after changing `backend.py`, `.env` or `.streamlit/config.toml`.
 
-There is no test suite, linter or build step. To exercise the app without calling OpenAI, run `frontend.py` through `streamlit.testing.v1.AppTest` after replacing `backend.llm` with a fake such as `GenericFakeChatModel`. `chat_node` looks up `llm` as a module global on each call, so the replacement takes effect without recompiling the graph.
+There is no test suite, linter or build step. To exercise the app without calling a model, run `frontend.py` through `streamlit.testing.v1.AppTest` after replacing `backend.llm` with a fake such as `GenericFakeChatModel`. `chat_node` looks up `llm` as a module global on each call, so the replacement takes effect without recompiling the graph.
+
+**Test on a copy.** `backend.py` always opens the `chatbot.db` next to itself, which holds the user's real conversations. Copy `backend.py`, `frontend.py` and `.streamlit/` to a temporary folder and run there, otherwise test chats and deletions go into the real database.
+
+## Model configuration
+
+`backend.py` builds the `ChatOpenAI` client at import time, so importing it fails if the key it needs is missing from `.env`. There are two alternative `llm` blocks; the unused one is kept commented out on purpose, so don't remove it:
+
+- OpenAI, using `OPENAI_API_KEY`.
+- Hugging Face's OpenAI-compatible router (`https://router.huggingface.co/v1`), using `HUGGINGFACEAPI_TOKEN`. The token needs the "Make calls to Inference Providers" permission (otherwise 403) and the account needs credit (otherwise 402). Only models served by an inference provider work; GGUF repositories generally don't.
+
+Any model failure shows only "Sorry, something went wrong" in the UI. The real error is in the Streamlit terminal, not the browser's network tab, because model calls are made by the server.
 
 ## Architecture
 
-`backend.py` compiles a one-node LangGraph graph (`START -> chat_node -> END`) with an `InMemorySaver` checkpointer and exports it as `chatbot`. `frontend.py` is the Streamlit UI and talks to the backend only through `chatbot.stream` and `chatbot.get_state`.
+`backend.py` compiles a one-node LangGraph graph (`START -> chat_node -> END`) with a `SqliteSaver` checkpointer and exports it as `chatbot`. `frontend.py` is the Streamlit UI and uses the backend only through `chatbot.stream`, `chatbot.get_state`, `retrieve_all_threads` and `delete_thread`.
 
 **Conversation state lives in two places:**
 
 - The LangGraph checkpointer, keyed by `thread_id`, is what the model sees. The frontend sends only the new `HumanMessage`; the `add_messages` reducer appends it to the history. For the same reason, nodes should return only new messages and not mutate `state["messages"]`.
 - `st.session_state["message_history"]` holds `{"role", "content"}` dicts and is only for display. `open_chat` rebuilds it from the checkpointer when switching conversations.
 
-They can differ: after a failed request, the error text exists only in `message_history`, while the user's message stays in the checkpointer.
+They can differ: after a failed request, the error text exists only in `message_history`, while the user's message stays in the checkpointer and is sent again with the next one.
 
-**Lifetimes differ too.** The checkpointer lasts as long as the server process, but `chat_threads` (the sidebar list) and `thread_id` last only for the browser session. Moving to a persistent checkpointer such as `SqliteSaver` therefore also requires loading the thread list from it.
+**Threads:** conversations persist in `chatbot.db`. The sidebar list, `st.session_state["chat_threads"]`, is loaded from it once per browser session by `retrieve_all_threads` and then kept up to date by `add_thread` and `delete_chat`. It is ordered oldest first and the sidebar reverses it. Thread ids must be strings, as the database returns them, not `UUID` objects. There are no user accounts: every visitor sees all conversations.
+
+**Streaming:** `ai_only_stream` yields every AI message chunk from any node. If you add another node that calls a model, filter on `metadata["langgraph_node"]`, or its output will appear in the reply.
 
 **Streamlit rerun order matters in `frontend.py`:**
 
 - The script reruns top to bottom on each interaction, and the sidebar is drawn before a new message is processed. This is why there is an `st.rerun()` after the first exchange: the sidebar title comes from the first user message.
-- Buttons use `on_click` callbacks, not `if st.button(...)`, so state changes before the page is redrawn.
+- Buttons that change state use `on_click` callbacks, not `if st.button(...)`, so state changes before the page is redrawn. The trash icons are the exception: they only record `chat_to_delete`, and the `confirm_delete` dialog is opened after the sidebar is drawn.
+- Deletion uses a dialog rather than `st.popover` because a popover stays open after the rerun and then points at the next chat.
 - Suggestion buttons pass their text to the next run through `st.session_state["pending_prompt"]`.
 - Threads with no messages are hidden from the sidebar, and `reset_chat` reuses an empty thread instead of creating another.
 
-Theme colours are in `.streamlit/config.toml`. The inline CSS in `frontend.py` targets `st-key-*` classes, which Streamlit generates from container `key=` values, so renaming a key means updating the CSS.
+Theme colours are in `.streamlit/config.toml`. The inline CSS in `frontend.py` targets `st-key-*` classes, which Streamlit generates from `key=` values, so renaming a key means updating the CSS. It also relies on Streamlit's internal `data-testid` names, so check the sidebar and dialog after upgrading Streamlit. The `stDialog` rules apply to every dialog.
