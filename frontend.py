@@ -2,7 +2,7 @@ import logging
 import uuid
 
 import streamlit as st
-from backend import chatbot, retrieve_all_threads
+from backend import chatbot, delete_thread, retrieve_all_threads
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
 
@@ -26,6 +26,20 @@ st.html("""
         text-align: left;
         padding: 0.4rem 0.75rem;
     }
+    /* long titles stay on one line, with the delete button beside them */
+    .st-key-chat_list [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; gap: 0.25rem; }
+    .st-key-chat_list [data-testid="stColumn"] { min-width: 0; }
+    .st-key-chat_list button > div { min-width: 0; }
+    .st-key-chat_list button p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .st-key-chat_list [class*="st-key-delete_"] button { justify-content: center; padding: 0.4rem 0; }
+    /* dialogs in the centre of the page */
+    [data-testid="stDialog"] > div { padding-block: 2rem; }
+    [data-testid="stDialog"] [role="dialog"] { margin: auto; }
+    /* text lines close together, with more space before the button */
+    [data-testid="stDialog"] [data-testid="stVerticalBlock"] { gap: 0.25rem; }
+    [data-testid="stDialog"] [data-testid="stCaptionContainer"] { margin-bottom: 0; }
+    [data-testid="stDialog"] [data-testid="stCaptionContainer"] p { margin: 0; }
+    .st-key-confirm_delete { margin-top: 1.25rem; }
     .st-key-welcome { padding-top: 14vh; }
     </style>
     """)
@@ -86,6 +100,29 @@ def open_chat(thread_id):
     ]
 
 
+def delete_chat(thread_id):
+    delete_thread(thread_id)
+    if thread_id in st.session_state["chat_threads"]:
+        st.session_state["chat_threads"].remove(thread_id)
+    # If the deleted chat was open, show an empty one instead
+    if thread_id == st.session_state["thread_id"]:
+        reset_chat()
+
+
+@st.dialog("Delete chat?")
+def confirm_delete(thread_id, title):
+    st.caption("This can't be undone.")
+    st.text(title)
+    if st.button(
+        "Delete chat",
+        key="confirm_delete",
+        type="primary",
+        on_click=delete_chat,
+        args=(thread_id,),
+    ):
+        st.rerun()  # closes the dialog
+
+
 def ask(prompt):
     # Remember the clicked suggestion so the next run sends it
     st.session_state["pending_prompt"] = prompt
@@ -105,6 +142,8 @@ if "chat_threads" not in st.session_state:
 add_thread(st.session_state["thread_id"])
 
 # **************************************** Sidebar UI *********************************
+
+chat_to_delete = None
 
 with st.sidebar:
     st.subheader("💬 LangGraph Chatbot")
@@ -132,7 +171,8 @@ with st.sidebar:
     with st.container(key="chat_list"):
         for thread_id, title in chats:
             is_open = thread_id == st.session_state["thread_id"]
-            st.button(
+            title_col, delete_col = st.columns([5, 1], vertical_alignment="center")
+            title_col.button(
                 title,
                 key=str(thread_id),
                 type="secondary" if is_open else "tertiary",
@@ -140,6 +180,18 @@ with st.sidebar:
                 on_click=open_chat,
                 args=(thread_id,),
             )
+            if delete_col.button(
+                "",
+                key=f"delete_{thread_id}",
+                icon=":material/delete:",
+                type="tertiary",
+                help="Delete chat",
+                use_container_width=True,
+            ):
+                chat_to_delete = (thread_id, title)
+
+if chat_to_delete:
+    confirm_delete(*chat_to_delete)
 
 # **************************************** Main UI ************************************
 
@@ -188,7 +240,7 @@ if user_input:
         except Exception:
             # Full details go to the terminal; the user sees a short message
             logging.exception("Chatbot request failed")
-            ai_message = "⚠️ Sorry, something went wrong. Please try again."
+            ai_message = "Sorry, something went wrong. Please try again."
             st.error(ai_message)
 
     st.session_state["message_history"].append(

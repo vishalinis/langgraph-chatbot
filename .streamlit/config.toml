@@ -9,3 +9,7 @@ baseRadius = "large"
 [theme.sidebar]
 backgroundColor = "#F7F7FB"
 secondaryBackgroundColor = "#E9E9F5"
+
+[browser]
+# Don't send Streamlit usage statistics on every rerun
+gatherUsageStats = false
