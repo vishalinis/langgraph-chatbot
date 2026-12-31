@@ -44,6 +44,50 @@ st.html("""
     </style>
     """)
 
+# Dark colours, added on top of the light theme unless the visitor picks light mode.
+# Streamlit's own theme setting is shared by every visitor, so it can't be used here.
+DARK_CSS = """
+    <style>
+    .stApp { color-scheme: dark; }
+    .stApp, [data-testid="stHeader"], [data-testid="stBottom"] > div { background: #0F1117; }
+    [data-testid="stSidebar"] { background: #181B26; }
+    .stApp, [data-testid="stSidebar"], [data-testid="stDialog"] [role="dialog"],
+    .stApp :is(h1, h2, h3, h4, h5, h6), [data-testid="stText"],
+    [data-testid="stHeader"] button, [data-testid="stSidebar"] button,
+    [data-testid="stChatInput"] textarea, [data-testid="stDialog"] button { color: #E6E8F0; }
+    [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * { color: #A3A8BA !important; }
+    [data-testid="stMarkdownContainer"] a { color: #A5B4FC; }
+    [data-testid="stDialog"] [role="dialog"] { background: #181B26; border: 1px solid #3A4054; }
+    [data-testid="stDialog"] [role="dialog"] > div:first-child,
+    [data-testid="stDialog"] [data-testid="stText"] * { color: #E6E8F0; }
+    [data-testid="stBaseButton-secondary"] {
+        background: #232735; border-color: #3A4054; color: #E6E8F0;
+    }
+    [data-testid="stBaseButton-secondary"]:hover { border-color: #A5B4FC; color: #A5B4FC; }
+    [data-testid="stBaseButton-tertiary"]:hover { color: #A5B4FC !important; }
+    [data-testid="stChatInput"] > div, [data-testid="stChatInput"] [data-baseweb] {
+        background: #232735;
+    }
+    [data-testid="stChatInput"] textarea { caret-color: #E6E8F0; }
+    [data-testid="stChatInput"] textarea::placeholder { color: #A3A8BA; }
+    [data-testid="stChatInputSubmitButton"] { color: #A3A8BA; }
+    [data-testid="stChatMessage"] :is([data-testid="stMarkdownContainer"], th, td) { color: #E6E8F0; }
+    [data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) { background: #1D2130; }
+    [data-testid="stChatMessageAvatarCustom"] { background: #232735; border-color: #3A4054; }
+    [data-testid="stChatMessageAvatarCustom"] * { color: #E6E8F0; }
+    [data-testid="stMarkdownContainer"] code { background: #232735; color: #7EE2A8; }
+    [data-testid="stCode"] pre, [data-testid="stCode"] code { background: #181B26; color: #E6E8F0; }
+    [data-testid="stCode"] .token:is(.keyword, .boolean, .builtin) { color: #A5B4FC; }
+    [data-testid="stCode"] .token:is(.string, .triple-quoted-string) { color: #7EE2A8; }
+    [data-testid="stCode"] .token:is(.function, .class-name) { color: #7CC4FF; }
+    [data-testid="stCode"] .token:is(.number, .decorator) { color: #FFB86B; }
+    [data-testid="stCode"] .token:is(.operator, .punctuation) { color: #C3C8D8; }
+    [data-testid="stCode"] .token.comment { color: #8F96AB; }
+    [data-testid="stMarkdownContainer"] :is(th, td, hr) { border-color: #3A4054; }
+    [data-testid="stAlertContentError"] [data-testid="stMarkdownContainer"] { color: #FFB4B4; }
+    </style>
+    """
+
 # **************************************** utility functions *************************
 
 
@@ -125,10 +169,23 @@ def confirm_delete(thread_id, title):
         st.rerun()  # closes the dialog
 
 
+def toggle_theme():
+    # Kept in the page address, so the choice survives a refresh
+    st.query_params["theme"] = "light" if is_dark() else "dark"
+
+
+def is_dark():
+    # Dark unless the visitor has chosen light
+    return st.query_params.get("theme") != "light"
+
+
 def ask(prompt):
     # Remember the clicked suggestion so the next run sends it
     st.session_state["pending_prompt"] = prompt
 
+
+if is_dark():
+    st.html(DARK_CSS)
 
 # **************************************** Session Setup ******************************
 
@@ -157,6 +214,14 @@ with st.sidebar:
         type="primary",
         use_container_width=True,
         on_click=reset_chat,
+    )
+
+    st.button(
+        "Light mode" if is_dark() else "Dark mode",
+        key="toggle_theme",
+        icon=":material/light_mode:" if is_dark() else ":material/dark_mode:",
+        use_container_width=True,
+        on_click=toggle_theme,
     )
 
     st.caption("My conversations")

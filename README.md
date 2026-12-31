@@ -2,6 +2,10 @@
 
 A simple AI chatbot built with [LangGraph](https://langchain-ai.github.io/langgraph/), [Streamlit](https://streamlit.io/) and OpenAI.
 
+**[Try the live app](https://v7i-langgraph-chatbot.streamlit.app/)**
+
+![LangGraph Chatbot showing a conversation and the sidebar](docs/screenshot.png)
+
 ## Features
 
 - Replies stream in as they are generated
