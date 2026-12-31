@@ -1,8 +1,11 @@
 # LangGraph Chatbot
 
-A simple AI chatbot built with [LangGraph](https://langchain-ai.github.io/langgraph/), [Streamlit](https://streamlit.io/) and OpenAI.
+A simple AI chatbot built with [LangGraph](https://langchain-ai.github.io/langgraph/), [Streamlit](https://streamlit.io/) and [Ollama](https://ollama.com/).
 
 **[Try the live app](https://v7i-langgraph-chatbot.streamlit.app/)**
+
+> **Note:** This project runs on Ollama with the `llama3.2:3b` model. OpenAI is not enabled for the demo.
+> Ollama runs on your own computer, so the live app shows the interface but can't generate replies. To chat with the bot, run the project locally using the steps below.
 
 ![LangGraph Chatbot showing a conversation and the sidebar](docs/screenshot.png)
 
@@ -12,11 +15,11 @@ A simple AI chatbot built with [LangGraph](https://langchain-ai.github.io/langgr
 - The bot remembers earlier messages in each conversation
 - Multiple conversations, listed in the sidebar by their first message
 - Example questions to start a new chat
-- Custom theme
+- Black and red theme, with a light mode button
 
 ## Setup
 
-You need Python 3.11 or newer and an [OpenAI API key](https://platform.openai.com/api-keys).
+You need Python 3.11 or newer and [Ollama](https://ollama.com/download).
 
 1. Clone the project:
 
@@ -40,18 +43,16 @@ You need Python 3.11 or newer and an [OpenAI API key](https://platform.openai.co
    pip install -r requirements.txt
    ```
 
-4. Create a file named `.env` in the project folder with your key:
+4. Download the model, and keep Ollama running while you use the app:
 
    ```
-   OPENAI_API_KEY=your-key-here
+   ollama pull llama3.2:3b
    ```
-
-   Git ignores this file. Never commit your key.
 
 ## Run
 
 ```
-streamlit run frontend.py
+python -m streamlit run frontend.py
 ```
 
 The app opens at http://localhost:8501.
@@ -59,9 +60,9 @@ The app opens at http://localhost:8501.
 ## How it works
 
 ```
-frontend.py  ->  LangGraph (START -> chat_node -> END)  ->  OpenAI
+frontend.py  ->  LangGraph (chat_node <-> tools)  ->  Ollama
                         |
-                  InMemorySaver (saves each conversation)
+                  SqliteSaver (saves each conversation in chatbot.db)
 ```
 
 Each conversation has its own `thread_id`. The app sends only the new message, and LangGraph's checkpointer adds the earlier ones.
@@ -77,9 +78,9 @@ Each conversation has its own `thread_id`. The app sends only the new message, a
 
 - **Model:** change `ChatOpenAI(model=...)` in `backend.py`
 - **Example questions:** edit `SUGGESTIONS` in `frontend.py`
-- **Colours:** edit `.streamlit/config.toml`
+- **Colours:** edit `.streamlit/config.toml`, and `DARK_CSS` in `frontend.py` for dark mode
 
 ## Limitations
 
-- Conversations are kept in memory, so they are lost when the app restarts.
-- Refreshing the page starts a new session with an empty sidebar.
+- There are no user accounts, so everyone who opens the same app can see and delete all conversations.
+- On the live app, conversations can be lost when it restarts.

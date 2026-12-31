@@ -2,7 +2,7 @@ import logging
 import uuid
 
 import streamlit as st
-from backend import chatbot, delete_thread, retrieve_all_threads
+from backend import chatbot, delete_thread, model_available, retrieve_all_threads
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
 
@@ -15,6 +15,20 @@ SUGGESTIONS = [
     "Write a Python function to reverse a string",
     "Give me 3 project ideas for a beginner",
 ]
+
+REPO_URL = "https://github.com/vishalinis/langgraph-chatbot"
+
+# Shown when Ollama can't be reached, which is always the case on the hosted demo
+DEMO_NOTICE = (
+    "**Demo preview: AI replies are turned off here.** This chatbot runs on Ollama, "
+    "a local AI model, which isn't available on this server. OpenAI is not enabled "
+    "for the demo. You can still explore the interface, or "
+    f"[run it locally]({REPO_URL}#setup) to chat with the bot."
+)
+DEMO_REPLY = (
+    "This is a demo preview, so I can't reply here. The chatbot runs on Ollama, a local "
+    f"AI model. To chat with it, [run the project locally]({REPO_URL}#setup)."
+)
 
 # Small tweaks the theme in .streamlit/config.toml can't do
 st.html("""
@@ -84,6 +98,10 @@ DARK_CSS = """
     [data-testid="stCode"] .token:is(.operator, .punctuation) { color: #CCCCCC; }
     [data-testid="stCode"] .token.comment { color: #8F8F8F; }
     [data-testid="stMarkdownContainer"] :is(th, td, hr) { border-color: #3A3A3A; }
+    [data-testid="stAlertContentInfo"] [data-testid="stMarkdownContainer"] { color: #F2F2F2; }
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
+        background: #1F1212; border: 1px solid #7F1D1D;
+    }
     [data-testid="stAlertContentError"] [data-testid="stMarkdownContainer"] { color: #FFB4B4; }
     </style>
     """
@@ -179,6 +197,12 @@ def is_dark():
     return st.query_params.get("theme") != "light"
 
 
+@st.cache_data(ttl=30, show_spinner=False)
+def is_model_available():
+    # Cached so the check doesn't run on every click
+    return model_available()
+
+
 def ask(prompt):
     # Remember the clicked suggestion so the next run sends it
     st.session_state["pending_prompt"] = prompt
@@ -265,6 +289,9 @@ if chat_to_delete:
 typed_input = st.chat_input("Ask me anything...")
 user_input = typed_input or st.session_state.pop("pending_prompt", None)
 
+if not is_model_available():
+    st.info(DEMO_NOTICE, icon=":material/info:")
+
 # welcome screen for an empty chat
 if not st.session_state["message_history"] and not user_input:
     with st.container(key="welcome"):
@@ -307,8 +334,12 @@ if user_input:
         except Exception:
             # Full details go to the terminal; the user sees a short message
             logging.exception("Chatbot request failed")
-            ai_message = "Sorry, something went wrong. Please try again."
-            st.error(ai_message)
+            if model_available():
+                ai_message = "Sorry, something went wrong. Please try again."
+                st.error(ai_message)
+            else:
+                ai_message = DEMO_REPLY
+                st.markdown(ai_message)
 
     st.session_state["message_history"].append(
         {"role": "assistant", "content": ai_message}

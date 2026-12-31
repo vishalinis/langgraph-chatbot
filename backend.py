@@ -10,7 +10,9 @@ from datetime import datetime
 from dotenv import load_dotenv
 from pathlib import Path
 from pydantic import SecretStr
+from urllib.parse import urlparse
 import os
+import socket
 import sqlite3
 
 load_dotenv()
@@ -30,6 +32,18 @@ llm = ChatOpenAI(
 
 # To go back to OpenAI (uses OPENAI_API_KEY), comment out the block above and uncomment this:
 # llm = ChatOpenAI(model="gpt-6-luna")
+
+
+def model_available():
+    """False if the model should be on this machine (Ollama) but isn't running."""
+    url = urlparse(getattr(llm, "openai_api_base", None) or "")
+    if url.hostname not in ("localhost", "127.0.0.1"):
+        return True  # a hosted model
+    try:
+        socket.create_connection((url.hostname, url.port or 80), timeout=0.5).close()
+        return True
+    except OSError:
+        return False
 
 
 # Tools the agent can use. The model reads the docstring to decide when to call one.
