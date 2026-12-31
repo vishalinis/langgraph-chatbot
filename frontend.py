@@ -49,41 +49,41 @@ st.html("""
 DARK_CSS = """
     <style>
     .stApp { color-scheme: dark; }
-    .stApp, [data-testid="stHeader"], [data-testid="stBottom"] > div { background: #0F1117; }
-    [data-testid="stSidebar"] { background: #181B26; }
+    .stApp, [data-testid="stHeader"], [data-testid="stBottom"] > div { background: #0A0A0A; }
+    [data-testid="stSidebar"] { background: #141414; }
     .stApp, [data-testid="stSidebar"], [data-testid="stDialog"] [role="dialog"],
     .stApp :is(h1, h2, h3, h4, h5, h6), [data-testid="stText"],
     [data-testid="stHeader"] button, [data-testid="stSidebar"] button,
-    [data-testid="stChatInput"] textarea, [data-testid="stDialog"] button { color: #E6E8F0; }
-    [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * { color: #A3A8BA !important; }
-    [data-testid="stMarkdownContainer"] a { color: #A5B4FC; }
-    [data-testid="stDialog"] [role="dialog"] { background: #181B26; border: 1px solid #3A4054; }
+    [data-testid="stChatInput"] textarea, [data-testid="stDialog"] button { color: #F2F2F2; }
+    [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * { color: #A8A8A8 !important; }
+    [data-testid="stMarkdownContainer"] a { color: #FF6B6B; }
+    [data-testid="stDialog"] [role="dialog"] { background: #141414; border: 1px solid #3A3A3A; }
     [data-testid="stDialog"] [role="dialog"] > div:first-child,
-    [data-testid="stDialog"] [data-testid="stText"] * { color: #E6E8F0; }
+    [data-testid="stDialog"] [data-testid="stText"] * { color: #F2F2F2; }
     [data-testid="stBaseButton-secondary"] {
-        background: #232735; border-color: #3A4054; color: #E6E8F0;
+        background: #1F1F1F; border-color: #3A3A3A; color: #F2F2F2;
     }
-    [data-testid="stBaseButton-secondary"]:hover { border-color: #A5B4FC; color: #A5B4FC; }
-    [data-testid="stBaseButton-tertiary"]:hover { color: #A5B4FC !important; }
+    [data-testid="stBaseButton-secondary"]:hover { border-color: #FF6B6B; color: #FF6B6B; }
+    [data-testid="stBaseButton-tertiary"]:hover { color: #FF6B6B !important; }
     [data-testid="stChatInput"] > div, [data-testid="stChatInput"] [data-baseweb] {
-        background: #232735;
+        background: #1F1F1F;
     }
-    [data-testid="stChatInput"] textarea { caret-color: #E6E8F0; }
-    [data-testid="stChatInput"] textarea::placeholder { color: #A3A8BA; }
-    [data-testid="stChatInputSubmitButton"] { color: #A3A8BA; }
-    [data-testid="stChatMessage"] :is([data-testid="stMarkdownContainer"], th, td) { color: #E6E8F0; }
-    [data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) { background: #1D2130; }
-    [data-testid="stChatMessageAvatarCustom"] { background: #232735; border-color: #3A4054; }
-    [data-testid="stChatMessageAvatarCustom"] * { color: #E6E8F0; }
-    [data-testid="stMarkdownContainer"] code { background: #232735; color: #7EE2A8; }
-    [data-testid="stCode"] pre, [data-testid="stCode"] code { background: #181B26; color: #E6E8F0; }
-    [data-testid="stCode"] .token:is(.keyword, .boolean, .builtin) { color: #A5B4FC; }
-    [data-testid="stCode"] .token:is(.string, .triple-quoted-string) { color: #7EE2A8; }
-    [data-testid="stCode"] .token:is(.function, .class-name) { color: #7CC4FF; }
+    [data-testid="stChatInput"] textarea { caret-color: #F2F2F2; }
+    [data-testid="stChatInput"] textarea::placeholder { color: #A8A8A8; }
+    [data-testid="stChatInputSubmitButton"] { color: #A8A8A8; }
+    [data-testid="stChatMessage"] :is([data-testid="stMarkdownContainer"], th, td) { color: #F2F2F2; }
+    [data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) { background: #1A1A1A; }
+    [data-testid="stChatMessageAvatarCustom"] { background: #1F1F1F; border-color: #3A3A3A; }
+    [data-testid="stChatMessageAvatarCustom"] * { color: #F2F2F2; }
+    [data-testid="stMarkdownContainer"] code { background: #1F1F1F; color: #FF8A8A; }
+    [data-testid="stCode"] pre, [data-testid="stCode"] code { background: #141414; color: #F2F2F2; }
+    [data-testid="stCode"] .token:is(.keyword, .boolean, .builtin) { color: #FF6B6B; }
+    [data-testid="stCode"] .token:is(.string, .triple-quoted-string) { color: #F5C08A; }
+    [data-testid="stCode"] .token:is(.function, .class-name) { color: #FFFFFF; }
     [data-testid="stCode"] .token:is(.number, .decorator) { color: #FFB86B; }
-    [data-testid="stCode"] .token:is(.operator, .punctuation) { color: #C3C8D8; }
-    [data-testid="stCode"] .token.comment { color: #8F96AB; }
-    [data-testid="stMarkdownContainer"] :is(th, td, hr) { border-color: #3A4054; }
+    [data-testid="stCode"] .token:is(.operator, .punctuation) { color: #CCCCCC; }
+    [data-testid="stCode"] .token.comment { color: #8F8F8F; }
+    [data-testid="stMarkdownContainer"] :is(th, td, hr) { border-color: #3A3A3A; }
     [data-testid="stAlertContentError"] [data-testid="stMarkdownContainer"] { color: #FFB4B4; }
     </style>
     """

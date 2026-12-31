@@ -1,14 +1,14 @@
 [theme]
 base = "light"
-primaryColor = "#4F46E5"
+primaryColor = "#DC2626"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F3F4F8"
 textColor = "#1F2333"
 baseRadius = "large"
 
 [theme.sidebar]
-backgroundColor = "#F7F7FB"
-secondaryBackgroundColor = "#E9E9F5"
+backgroundColor = "#F7F7F7"
+secondaryBackgroundColor = "#EDEDED"
 
 [browser]
 # Don't send Streamlit usage statistics on every rerun
