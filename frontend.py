@@ -97,6 +97,8 @@ def open_chat(thread_id):
             "content": msg.content,
         }
         for msg in load_conversation(thread_id)
+        # Hide the agent's tool calls and tool results
+        if isinstance(msg, (HumanMessage, AIMessage)) and msg.content
     ]
 
 

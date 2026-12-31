@@ -1,9 +1,12 @@
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict, Annotated
 from langchain_core.messages import BaseMessage
+from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph.message import add_messages
+from langgraph.prebuilt import ToolNode, tools_condition
+from datetime import datetime
 from dotenv import load_dotenv
 from pathlib import Path
 from pydantic import SecretStr
@@ -19,18 +22,42 @@ load_dotenv()
 #     api_key=SecretStr(os.environ["HUGGINGFACEAPI_TOKEN"]),
 # )
 
-# To go back to OpenAI (uses OPENAI_API_KEY), comment out the block above and uncomment this:
-llm = ChatOpenAI(model="gpt-6-luna")
+llm = ChatOpenAI(
+    model="llama3.2:3b",
+    base_url="http://localhost:11434/v1",
+    api_key=SecretStr("ollama"),  # any text works, Ollama ignores it
+)
 
-class ChatState(TypedDict): 
+# To go back to OpenAI (uses OPENAI_API_KEY), comment out the block above and uncomment this:
+# llm = ChatOpenAI(model="gpt-6-luna")
+
+
+# Tools the agent can use. The model reads the docstring to decide when to call one.
+@tool
+def get_current_time() -> str:
+    """Get the current local date and time."""
+    return datetime.now().strftime("%A, %d %B %Y, %I:%M %p")
+
+
+@tool
+def multiply(a: float, b: float) -> float:
+    """Multiply two numbers."""
+    return a * b
+
+
+tools = [get_current_time, multiply]
+
+
+class ChatState(TypedDict):
     messages: Annotated[list[BaseMessage], add_messages]
-    
-    
+
 
 def chat_node(state: ChatState) -> ChatState:
-    response = llm.invoke(state["messages"])
+    # The reply is either a normal answer or a request to call a tool
+    response = llm.bind_tools(tools).invoke(state["messages"])
     # add_messages appends this to the existing history
     return {"messages": [response]}
+
 
 # Keep the database next to this file, whatever folder the app is started from
 DB_PATH = Path(__file__).with_name("chatbot.db")
@@ -40,10 +67,15 @@ checkpointer = SqliteSaver(conn=conn)
 
 graph = StateGraph(ChatState)
 graph.add_node("chat_node", chat_node)
+graph.add_node("tools", ToolNode(tools))
 graph.add_edge(START, "chat_node")
-graph.add_edge("chat_node", END)
+# If the model asked for a tool, go to "tools", otherwise finish (END)
+graph.add_conditional_edges("chat_node", tools_condition, ["tools", END])
+# Give the tool's result back to the model so it can answer
+graph.add_edge("tools", "chat_node")
 
 chatbot = graph.compile(checkpointer=checkpointer)
+
 
 def retrieve_all_threads():
     # list() returns newest checkpoints first; reverse it so threads come out

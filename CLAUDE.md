@@ -13,7 +13,7 @@ streamlit run frontend.py         # serves http://localhost:8501
 
 Restart the server after changing `backend.py`, `.env` or `.streamlit/config.toml`.
 
-There is no test suite, linter or build step. To exercise the app without calling a model, run `frontend.py` through `streamlit.testing.v1.AppTest` after replacing `backend.llm` with a fake such as `GenericFakeChatModel`. `chat_node` looks up `llm` as a module global on each call, so the replacement takes effect without recompiling the graph.
+There is no test suite, linter or build step. To exercise the app without calling a model, run `frontend.py` through `streamlit.testing.v1.AppTest` after replacing `backend.llm` with a fake such as `GenericFakeChatModel`, subclassed so that `bind_tools` returns `self`. To fake a tool call, also override `_stream` to yield `tool_call_chunks`, because the stock class can't stream them. `chat_node` looks up `llm` as a module global on each call, so the replacement takes effect without recompiling the graph.
 
 **Test on a copy.** `backend.py` always opens the `chatbot.db` next to itself, which holds the user's real conversations. Copy `backend.py`, `frontend.py` and `.streamlit/` to a temporary folder and run there, otherwise test chats and deletions go into the real database.
 
@@ -28,7 +28,7 @@ Any model failure shows only "Sorry, something went wrong" in the UI. The real e
 
 ## Architecture
 
-`backend.py` compiles a one-node LangGraph graph (`START -> chat_node -> END`) with a `SqliteSaver` checkpointer and exports it as `chatbot`. `frontend.py` is the Streamlit UI and uses the backend only through `chatbot.stream`, `chatbot.get_state`, `retrieve_all_threads` and `delete_thread`.
+`backend.py` compiles a small LangGraph agent (`START -> chat_node`, then `tools -> chat_node` while the model asks for tools, otherwise `END`) with a `SqliteSaver` checkpointer and exports it as `chatbot`. `frontend.py` is the Streamlit UI and uses the backend only through `chatbot.stream`, `chatbot.get_state`, `retrieve_all_threads` and `delete_thread`.
 
 **Conversation state lives in two places:**
 
@@ -38,6 +38,8 @@ Any model failure shows only "Sorry, something went wrong" in the UI. The real e
 They can differ: after a failed request, the error text exists only in `message_history`, while the user's message stays in the checkpointer and is sent again with the next one.
 
 **Threads:** conversations persist in `chatbot.db`. The sidebar list, `st.session_state["chat_threads"]`, is loaded from it once per browser session by `retrieve_all_threads` and then kept up to date by `add_thread` and `delete_chat`. It is ordered oldest first and the sidebar reverses it. Thread ids must be strings, as the database returns them, not `UUID` objects. There are no user accounts: every visitor sees all conversations.
+
+**Tools:** add a `@tool` function to the `tools` list in `backend.py`; both the model and the `ToolNode` use that list. Tool calls and results are saved in the checkpointer, and `open_chat` filters them out of the display.
 
 **Streaming:** `ai_only_stream` yields every AI message chunk from any node. If you add another node that calls a model, filter on `metadata["langgraph_node"]`, or its output will appear in the reply.
 
