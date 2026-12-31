@@ -30,6 +30,19 @@ DEMO_REPLY = (
     f"AI model. To chat with it, [run the project locally]({REPO_URL}#setup)."
 )
 
+TAGLINE = (
+    "An AI chatbot built with LangGraph, Streamlit and Ollama, with tool calling, "
+    "streaming replies and saved conversations."
+)
+ABOUT = f"""
+- **Agent workflow:** LangGraph runs the chat, and the model decides when to use a tool
+- **Model:** Llama 3.2, running locally through Ollama
+- **Memory:** each conversation is saved in SQLite, so you can return to it later
+- **Interface:** Streamlit, with streaming replies, multiple chats and dark and light themes
+
+[View the code on GitHub]({REPO_URL})
+"""
+
 # Small tweaks the theme in .streamlit/config.toml can't do
 st.html("""
     <style>
@@ -54,7 +67,7 @@ st.html("""
     [data-testid="stDialog"] [data-testid="stCaptionContainer"] { margin-bottom: 0; }
     [data-testid="stDialog"] [data-testid="stCaptionContainer"] p { margin: 0; }
     .st-key-confirm_delete { margin-top: 1.25rem; }
-    .st-key-welcome { padding-top: 14vh; }
+    .st-key-welcome { padding-top: 4vh; }
     </style>
     """)
 
@@ -98,6 +111,9 @@ DARK_CSS = """
     [data-testid="stCode"] .token:is(.operator, .punctuation) { color: #CCCCCC; }
     [data-testid="stCode"] .token.comment { color: #8F8F8F; }
     [data-testid="stMarkdownContainer"] :is(th, td, hr) { border-color: #3A3A3A; }
+    [data-testid="stExpander"] details { background: #141414; border-color: #3A3A3A; }
+    [data-testid="stExpander"] summary { color: #F2F2F2; }
+    [data-testid="stExpander"] summary:hover { color: #FF6B6B; }
     [data-testid="stAlertContentInfo"] [data-testid="stMarkdownContainer"] { color: #F2F2F2; }
     [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
         background: #1F1212; border: 1px solid #7F1D1D;
@@ -296,9 +312,12 @@ if not is_model_available():
 if not st.session_state["message_history"] and not user_input:
     with st.container(key="welcome"):
         st.header("How can I help you today?")
+        st.markdown(TAGLINE)
         st.caption("Type a message below, or start with one of these:")
         for suggestion in SUGGESTIONS:
             st.button(suggestion, on_click=ask, args=(suggestion,))
+        with st.expander("About this project", icon=":material/info:"):
+            st.markdown(ABOUT)
 
 # loading the conversation history
 for message in st.session_state["message_history"]:
