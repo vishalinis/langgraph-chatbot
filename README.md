@@ -1,6 +1,6 @@
 # LangGraph Chatbot
 
-A simple AI chatbot built with [LangGraph](https://langchain-ai.github.io/langgraph/), [Streamlit](https://streamlit.io/) and [Ollama](https://ollama.com/).
+A simple AI agent chatbot built with [LangGraph](https://langchain-ai.github.io/langgraph/), [Streamlit](https://streamlit.io/) and [Ollama](https://ollama.com/).
 
 **[Try the live app](https://v7i-langgraph-chatbot.streamlit.app/)**
 
@@ -11,11 +11,27 @@ A simple AI chatbot built with [LangGraph](https://langchain-ai.github.io/langgr
 
 ## Features
 
+- AI agent with tool calling: the model decides when to use a tool
 - Replies stream in as they are generated
 - The bot remembers earlier messages in each conversation
 - Multiple conversations, listed in the sidebar by their first message
 - Example questions to start a new chat
 - Black and red theme, with a light mode button
+
+## AI agent and tool calling
+
+This chatbot is also a simple AI agent. The model can answer directly or call a tool, read the result, and then reply.
+
+![The chatbot using its tools to answer "What time is it" and "What is 23 times 47?"](docs/tool-calling.png)
+
+In this chat, both answers came from tools:
+
+| Question | Tool used |
+|---|---|
+| What time is it | `get_current_time` |
+| What is 23 times 47? | `multiply` |
+
+The tool calls run in the background, so the chat shows only the final answer. To add a tool, write a `@tool` function in `backend.py` and add it to the `tools` list.
 
 ## Setup
 
