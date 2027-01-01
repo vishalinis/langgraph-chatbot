@@ -11,9 +11,9 @@ st.set_page_config(page_title="LangGraph Chatbot", page_icon="💬")
 AVATARS = {"user": ":material/person:", "assistant": ":material/smart_toy:"}
 
 SUGGESTIONS = [
-    "Explain LangGraph in simple terms",
-    "Write a Python function to reverse a string",
-    "Give me 3 project ideas for a beginner",
+    "Explain LangGraph in simple terms, with one everyday example",
+    "Write a Python function to reverse a string, and explain each line",
+    "What day is it today, and what is 47 × 89?",  # uses both tools
 ]
 
 REPO_URL = "https://github.com/vishalinis/langgraph-chatbot"
@@ -338,15 +338,29 @@ if user_input:
     # stream the assistant's reply
     with st.chat_message("assistant", avatar=AVATARS["assistant"]):
 
+        # Shows what the agent is doing until the reply starts
+        step = st.empty()
+        step.status("Thinking...")
+
         def ai_only_stream(text: str):
-            for message_chunk, metadata in chatbot.stream(
+            for mode, data in chatbot.stream(
                 {"messages": [HumanMessage(content=text)]},
                 config=CONFIG,
-                stream_mode="messages",
+                stream_mode=["messages", "updates"],
             ):
-                if isinstance(message_chunk, AIMessage):
-                    # yield only assistant tokens
-                    yield message_chunk.content
+                if mode == "messages":
+                    message_chunk, metadata = data
+                    # yield only assistant text (tool-call chunks have no content)
+                    if isinstance(message_chunk, AIMessage) and message_chunk.content:
+                        step.empty()
+                        yield message_chunk.content
+                elif "tools" in data:  # the tools have finished
+                    step.status("Writing the answer...")
+                elif "chat_node" in data:  # the model has finished a turn
+                    calls = data["chat_node"]["messages"][-1].tool_calls
+                    if calls:
+                        names = ", ".join(dict.fromkeys(c["name"] for c in calls))
+                        step.status(f"Using `{names}`...")
 
         try:
             ai_message = st.write_stream(ai_only_stream(user_input))
@@ -360,6 +374,7 @@ if user_input:
                 ai_message = DEMO_REPLY
                 st.markdown(ai_message)
 
+    step.empty()  # in case the request failed or the reply had no text
     st.session_state["message_history"].append(
         {"role": "assistant", "content": ai_message}
     )

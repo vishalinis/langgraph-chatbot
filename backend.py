@@ -1,6 +1,6 @@
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict, Annotated
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import BaseMessage, SystemMessage
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.sqlite import SqliteSaver
@@ -28,6 +28,7 @@ llm = ChatOpenAI(
     model="llama3.2:3b",
     base_url="http://localhost:11434/v1",
     api_key=SecretStr("ollama"),  # any text works, Ollama ignores it
+    temperature=0.2,  # low, for more consistent answers and tool choices
 )
 
 # To go back to OpenAI (uses OPENAI_API_KEY), comment out the block above and uncomment this:
@@ -49,17 +50,32 @@ def model_available():
 # Tools the agent can use. The model reads the docstring to decide when to call one.
 @tool
 def get_current_time() -> str:
-    """Get the current local date and time."""
+    """Get the current local date and time.
+
+    Use for questions about today's date, the day of the week or the time now.
+    """
     return datetime.now().strftime("%A, %d %B %Y, %I:%M %p")
 
 
 @tool
 def multiply(a: float, b: float) -> float:
-    """Multiply two numbers."""
+    """Multiply two numbers and return the exact product.
+
+    Use for multiplication only, not other maths.
+    """
     return a * b
 
 
 tools = [get_current_time, multiply]
+
+# Test tool calling after editing this. With llama3.2:3b, asking for Markdown code
+# blocks made the model print its tool calls as text instead of running them.
+SYSTEM_PROMPT = """You are a friendly assistant in a chatbot built with LangGraph, \
+a Python library for building AI agents as graphs of steps.
+
+Answer the question first, then explain briefly in simple words. \
+If you are not sure about something, say so. \
+If a tool result does not help answer the question, ignore it and do not mention it."""
 
 
 class ChatState(TypedDict):
@@ -67,8 +83,10 @@ class ChatState(TypedDict):
 
 
 def chat_node(state: ChatState) -> ChatState:
+    # Added on every call but not saved, so edits also apply to old conversations
+    messages = [SystemMessage(SYSTEM_PROMPT), *state["messages"]]
     # The reply is either a normal answer or a request to call a tool
-    response = llm.bind_tools(tools).invoke(state["messages"])
+    response = llm.bind_tools(tools).invoke(messages)
     # add_messages appends this to the existing history
     return {"messages": [response]}
 

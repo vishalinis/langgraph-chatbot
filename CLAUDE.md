@@ -41,7 +41,7 @@ They can differ: after a failed request, the error text exists only in `message_
 
 **Tools:** add a `@tool` function to the `tools` list in `backend.py`; both the model and the `ToolNode` use that list. Tool calls and results are saved in the checkpointer, and `open_chat` filters them out of the display.
 
-**Streaming:** `ai_only_stream` yields every AI message chunk from any node. If you add another node that calls a model, filter on `metadata["langgraph_node"]`, or its output will appear in the reply.
+**Streaming:** `ai_only_stream` streams two modes: `messages` for the reply text and `updates` for the live step shown until the reply starts ("Thinking...", "Using ..."). The step labels depend on the node names `chat_node` and `tools`. It yields every AI message chunk from any node. If you add another node that calls a model, filter on `metadata["langgraph_node"]`, or its output will appear in the reply.
 
 **Streamlit rerun order matters in `frontend.py`:**
 
