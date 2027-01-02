@@ -33,9 +33,11 @@ Any model failure shows only "Sorry, something went wrong" in the UI. The real e
 **Conversation state lives in two places:**
 
 - The LangGraph checkpointer, keyed by `thread_id`, is what the model sees. The frontend sends only the new `HumanMessage`; the `add_messages` reducer appends it to the history. For the same reason, nodes should return only new messages and not mutate `state["messages"]`.
-- `st.session_state["message_history"]` holds `{"role", "content"}` dicts and is only for display. `open_chat` rebuilds it from the checkpointer when switching conversations.
+- `st.session_state["message_history"]` holds `{"role", "content"}` dicts (user messages also have an `"id"`, the same one as in the checkpointer) and is only for display. `open_chat` rebuilds it from the checkpointer when switching conversations.
 
 They can differ: after a failed request, the error text exists only in `message_history`, while the user's message stays in the checkpointer and is sent again with the next one.
+
+**Editing a message:** `submit_edit` cuts `message_history` at the edited message and sets `st.session_state["replace_from"]`. The next run sends `RemoveMessage`s for that message and everything after it (including tool messages) together with the new `HumanMessage`, so the checkpointer changes in one step. There is no branching: the old messages are gone from the conversation.
 
 **Threads:** conversations persist in `chatbot.db`. The sidebar list, `st.session_state["chat_threads"]`, is loaded from it once per browser session by `retrieve_all_threads` and then kept up to date by `add_thread` and `delete_chat`. It is ordered oldest first and the sidebar reverses it. Thread ids must be strings, as the database returns them, not `UUID` objects. There are no user accounts: every visitor sees all conversations.
 

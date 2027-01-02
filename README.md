@@ -14,6 +14,7 @@ A simple AI agent chatbot built with [LangGraph](https://langchain-ai.github.io/
 - AI agent with tool calling: the model decides when to use a tool
 - Replies stream in as they are generated
 - The bot remembers earlier messages in each conversation
+- Copy or edit any message you sent; editing replaces it and everything after it with a new reply
 - Multiple conversations, listed in the sidebar by their first message
 - Example questions to start a new chat
 - Black and red theme, with a light mode button
